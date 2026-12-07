@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1020">
+  <title>CloudWatchtower | Server Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="CloudWatchtower home">
+        <span class="brand-mark"><span></span><span></span><span></span></span>
+        <span>cloud<span class="brand-light">watchtower</span></span>
+      </a>
+      <div class="workspace-label">WORKSPACE</div>
+      <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
+      <a class="nav-link" href="#performance"><span class="nav-icon">⌁</span> Performance</a>
+      <a class="nav-link" href="#alerts"><span class="nav-icon">♧</span> Alerts <span class="nav-count" id="sidebar-alert-count">0</span></a>
+      <div class="sidebar-bottom">
+        <div class="sidebar-divider"></div>
+        <div class="sidebar-label">MONITORING</div>
+        <div class="server-mini">
+          <span class="status-dot" id="sidebar-status-dot"></span>
+          <span class="server-mini-copy"><strong id="sidebar-hostname">Connecting...</strong><small>Local server</small></span>
+          <span class="menu-dots">···</span>
+        </div>
+        <div class="sidebar-user">
+          <div class="avatar">SM</div>
+          <div><strong>System Monitor</strong><small>Administrator</small></div>
+          <span class="menu-dots">⌄</span>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content" id="overview">
+      <header class="topbar">
+        <div class="breadcrumb">Monitoring <span>/</span> <strong>Overview</strong></div>
+        <div class="topbar-actions">
+          <span class="updated-label">Updated <span id="last-updated">--</span></span>
+          <button class="icon-button" id="pause-button" type="button" aria-label="Pause live updates" title="Pause live updates"><span id="pause-icon">Ⅱ</span></button>
+          <button class="button button-secondary" id="refresh-button" type="button"><span class="refresh-icon">↻</span> Refresh</button>
+        </div>
+      </header>
+
+      <section class="page-heading">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span> LIVE INFRASTRUCTURE</div>
+          <h1>Server overview</h1>
+          <p class="page-subtitle">Real-time health and performance at a glance.</p>
+        </div>
+        <div class="connection-pill"><span class="status-dot" id="connection-dot"></span><span id="connection-status">Connecting</span></div>
+      </section>
+
+      <section class="metric-grid" aria-label="Current server metrics">
+        <article class="metric-card">
+          <div class="metric-card-top"><span class="metric-label">CPU USAGE</span><span class="metric-icon cpu-icon">⌁</span></div>
+          <div class="metric-value"><span id="cpu-value">--</span><small>%</small></div>
+          <div class="progress-track"><div class="progress-fill cpu-fill" id="cpu-progress"></div></div>
+          <div class="metric-foot"><span>Processor utilization</span><span id="cpu-state" class="metric-state">--</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-card-top"><span class="metric-label">MEMORY USAGE</span><span class="metric-icon memory-icon">▤</span></div>
+          <div class="metric-value"><span id="memory-value">--</span><small>%</small></div>
+          <div class="progress-track"><div class="progress-fill memory-fill" id="memory-progress"></div></div>
+          <div class="metric-foot"><span id="memory-detail">-- / --</span><span id="memory-state" class="metric-state">--</span></div>
+        </article>
+        <article class="metric-card">
+          <div class="metric-card-top"><span class="metric-label">DISK USAGE</span><span class="metric-icon disk-icon">▰</span></div>
+          <div class="metric-value"><span id="disk-value">--</span><small>%</small></div>
+          <div class="progress-track"><div class="progress-fill disk-fill" id="disk-progress"></div></div>
+          <div class="metric-foot"><span id="disk-detail">-- free</span><span class="metric-state" id="disk-path">--</span></div>
+        </article>
+        <article class="metric-card network-card">
+          <div class="metric-card-top"><span class="metric-label">NETWORK I/O</span><span class="metric-icon network-icon">⇄</span></div>
+          <div class="network-speeds">
+            <div><span class="speed-label"><i class="legend-dot upload-dot"></i> UPLOAD</span><strong id="upload-speed">--</strong></div>
+            <div><span class="speed-label"><i class="legend-dot download-dot"></i> DOWNLOAD</span><strong id="download-speed">--</strong></div>
+          </div>
+          <div class="network-totals"><span>↑ <b id="total-sent">--</b> sent</span><span>↓ <b id="total-received">--</b> received</span></div>
+        </article>
+      </section>
+
+      <section class="charts-grid" id="performance">
+        <article class="panel chart-panel">
+          <div class="panel-heading"><div><h2>Resource utilization</h2><p>CPU and memory over time</p></div><span class="live-tag"><i></i> LIVE</span></div>
+          <div class="chart-container"><canvas id="resource-chart" aria-label="CPU and memory usage over time"></canvas></div>
+          <div class="chart-legend"><span><i class="legend-dot cpu-dot"></i> CPU</span><span><i class="legend-dot memory-dot"></i> Memory</span><span class="chart-window">Last 2 minutes</span></div>
+        </article>
+        <article class="panel chart-panel network-chart-panel">
+          <div class="panel-heading"><div><h2>Network throughput</h2><p>Upload and download speed</p></div><span class="unit-label">BYTES / SEC</span></div>
+          <div class="chart-container"><canvas id="network-chart" aria-label="Network upload and download speed over time"></canvas></div>
+          <div class="chart-legend"><span><i class="legend-dot upload-dot"></i> Upload</span><span><i class="legend-dot download-dot"></i> Download</span><span class="chart-window">Live</span></div>
+        </article>
+      </section>
+
+      <section class="lower-grid">
+        <article class="panel alerts-panel" id="alerts">
+          <div class="panel-heading"><div><h2>Active alerts</h2><p>Thresholds: CPU <span id="cpu-threshold">80</span>% · RAM <span id="memory-threshold">85</span>% · Disk <span id="disk-threshold">90</span>%</p></div><span class="alert-counter" id="alert-count">0</span></div>
+          <div class="alerts-list" id="alerts-list"><div class="empty-state"><span class="check-mark">✓</span><span>All systems operating normally</span></div></div>
+        </article>
+        <article class="panel system-panel">
+          <div class="panel-heading"><div><h2>System information</h2><p>Host details and runtime</p></div><span class="system-icon">⌘</span></div>
+          <div class="system-details">
+            <div><span>Hostname</span><strong id="system-hostname">--</strong></div>
+            <div><span>Operating system</span><strong id="system-os">--</strong></div>
+            <div><span>Architecture</span><strong id="system-architecture">--</strong></div>
+            <div><span>Server uptime</span><strong id="system-uptime">--</strong></div>
+          </div>
+        </article>
+      </section>
+      <footer class="footer"><span><i class="status-dot" id="footer-status-dot"></i> Monitoring the machine running this backend</span><span>Auto-refreshes every 2 seconds</span></footer>
+    </main>
+  </div>
+  <div class="toast" id="error-toast" role="status" aria-live="polite"></div>
+</body>
+</html>
