@@ -115,6 +115,10 @@ class ServerMonitor:
         with self._lock:
             return list(self._history)
 
+    def set_thresholds(self, thresholds):
+        with self._lock:
+            self.thresholds = dict(thresholds)
+
     def get_health(self):
         metrics = self.get_metrics()
         return {

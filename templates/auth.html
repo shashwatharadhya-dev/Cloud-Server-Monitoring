@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0D1322">
+  <title>{{ "Create administrator" if mode == "setup" else "Sign in" }} — ORBIT</title>
+  <script>
+    try {
+      if (localStorage.getItem("orbit-theme") !== "light") document.documentElement.classList.add("dark");
+      else document.documentElement.classList.remove("dark");
+    } catch (error) {
+      document.documentElement.classList.add("dark");
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <script src="{{ url_for('static', filename='js/orbit-tailwind-config.js') }}"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/orbit.css') }}">
+</head>
+<body class="min-h-screen bg-light-surface font-body text-light-on-surface antialiased dark:bg-dark-surface dark:text-dark-on-surface">
+  <main class="grid min-h-screen grid-cols-1 lg:grid-cols-12">
+    <section class="relative hidden flex-col justify-between overflow-hidden border-r border-dark-outline-variant bg-dark-surface-container-lowest p-gutter-xl lg:col-span-7 lg:flex">
+      <div class="absolute -left-20 top-1/4 h-80 w-80 rounded-full bg-cyan-accent/10 blur-3xl"></div>
+      <a href="{{ url_for('pages.login') }}" class="relative flex items-center gap-gutter-sm text-dark-on-surface no-underline">
+        <span class="flex h-9 w-9 items-center justify-center rounded border border-cyan-accent/40 bg-dark-surface-container-high text-cyan-accent"><span class="material-symbols-outlined" aria-hidden="true">orbit</span></span>
+        <span><strong class="font-headline text-title-lg">ORBIT</strong><small class="ml-2 font-label text-label-sm text-dark-on-surface-variant">Cloud Infrastructure</small></span>
+      </a>
+      <div class="relative max-w-2xl">
+        <span class="font-mono text-mono-sm uppercase tracking-[.2em] text-cyan-accent">Observe. Analyze. Control.</span>
+        <h1 class="mt-gutter-md font-display text-4xl font-semibold leading-tight text-dark-on-surface">Your infrastructure,<br><span class="text-cyan-accent">in clear orbit.</span></h1>
+        <p class="mt-gutter-md max-w-xl font-body text-body-md leading-relaxed text-dark-on-surface-variant">A focused command center for real-time server health, resource trends, and actionable alerts.</p>
+        <div class="mt-gutter-xl grid grid-cols-3 gap-gutter-sm">
+          <div class="rounded border border-dark-outline-variant bg-dark-surface-container-low p-gutter-sm"><span class="material-symbols-outlined text-cyan-accent" aria-hidden="true">monitoring</span><span class="mt-1 block font-label text-label-sm text-dark-on-surface-variant">Live telemetry</span></div>
+          <div class="rounded border border-dark-outline-variant bg-dark-surface-container-low p-gutter-sm"><span class="material-symbols-outlined text-violet-accent" aria-hidden="true">timeline</span><span class="mt-1 block font-label text-label-sm text-dark-on-surface-variant">Resource trends</span></div>
+          <div class="rounded border border-dark-outline-variant bg-dark-surface-container-low p-gutter-sm"><span class="material-symbols-outlined text-success" aria-hidden="true">verified_user</span><span class="mt-1 block font-label text-label-sm text-dark-on-surface-variant">Secure access</span></div>
+        </div>
+      </div>
+      <span class="relative font-mono text-mono-sm text-dark-on-surface-variant">ORBIT · SERVER MONITORING</span>
+    </section>
+
+    <section class="flex items-center justify-center px-gutter-md py-gutter-xl lg:col-span-5">
+      <div class="w-full max-w-md">
+        <a href="{{ url_for('pages.login') }}" class="mb-gutter-xl flex items-center gap-gutter-sm text-light-on-surface no-underline lg:hidden dark:text-dark-on-surface">
+          <span class="flex h-8 w-8 items-center justify-center rounded border border-cyan-accent/40 bg-dark-surface-container-high text-cyan-accent"><span class="material-symbols-outlined" aria-hidden="true">orbit</span></span><strong class="font-headline text-title-lg">ORBIT</strong>
+        </a>
+        {% if mode == "setup" %}
+          <span class="font-mono text-mono-sm uppercase tracking-[.16em] text-cyan-accent">First-time setup</span>
+          <h2 class="mt-gutter-sm font-headline text-headline-lg">Secure your dashboard</h2>
+          <p class="mt-gutter-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Create the administrator account. Use a password with at least 12 characters.</p>
+        {% else %}
+          <span class="font-mono text-mono-sm uppercase tracking-[.16em] text-cyan-accent">Administrator access</span>
+          <h2 class="mt-gutter-sm font-headline text-headline-lg">Sign in to ORBIT</h2>
+          <p class="mt-gutter-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Continue to your infrastructure command center.</p>
+          {% if setup_complete %}<p class="mt-gutter-md rounded border border-emerald-300 bg-emerald-50 p-gutter-sm font-body text-body-sm text-emerald-800 dark:border-success/30 dark:bg-success-container/30 dark:text-on-success-container">Administrator created. Sign in to continue.</p>{% endif %}
+        {% endif %}
+        {% if error %}<p class="mt-gutter-md rounded border border-red-300 bg-red-50 p-gutter-sm font-body text-body-sm text-red-800 dark:border-critical/40 dark:bg-critical-container/40 dark:text-on-critical-container" role="alert">{{ error }}</p>{% endif %}
+        <form class="mt-gutter-lg flex flex-col gap-gutter-sm" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+          <label for="username" class="font-label text-label-sm">Username</label>
+          <input id="username" name="username" type="text" minlength="3" maxlength="64" autocomplete="username" required autofocus class="rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm font-body text-body-md focus:border-cyan-accent focus:outline-none dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+          <label for="password" class="mt-gutter-sm font-label text-label-sm">Password</label>
+          <input id="password" name="password" type="password" minlength="{{ 12 if mode == 'setup' else 1 }}" autocomplete="{{ 'new-password' if mode == 'setup' else 'current-password' }}" required class="rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-md py-gutter-sm font-body text-body-md focus:border-cyan-accent focus:outline-none dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+          <button type="submit" class="mt-gutter-md flex items-center justify-center gap-gutter-xs rounded bg-light-primary px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-primary hover:opacity-90 dark:bg-dark-primary dark:text-dark-on-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">{{ "person_add" if mode == "setup" else "login" }}</span>
+            <span>{{ "Create administrator" if mode == "setup" else "Sign in" }}</span>
+          </button>
+        </form>
+        <p class="mt-gutter-lg font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Protected monitoring for your local and configured remote servers.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

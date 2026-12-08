@@ -1,123 +1,340 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
-  <title>CloudWatchtower | Server Monitor</title>
+  <meta name="theme-color" content="#0D1322">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>ORBIT — Cloud Infrastructure Command Center</title>
+  <script>
+    try {
+      if (localStorage.getItem("orbit-theme") !== "light") {
+        document.documentElement.classList.add("dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+      }
+    } catch (error) {
+      document.documentElement.classList.add("dark");
+    }
+  </script>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script src="{{ url_for('static', filename='js/orbit-tailwind-config.js') }}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/orbit.css') }}">
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
   <script src="{{ url_for('static', filename='js/dashboard.js') }}" defer></script>
 </head>
-<body>
-  <div class="app-shell">
-    <aside class="sidebar">
-      <a class="brand" href="/" aria-label="CloudWatchtower home">
-        <span class="brand-mark"><span></span><span></span><span></span></span>
-        <span>cloud<span class="brand-light">watchtower</span></span>
-      </a>
-      <div class="workspace-label">WORKSPACE</div>
-      <a class="nav-link active" href="#overview"><span class="nav-icon">◫</span> Overview</a>
-      <a class="nav-link" href="#performance"><span class="nav-icon">⌁</span> Performance</a>
-      <a class="nav-link" href="#alerts"><span class="nav-icon">♧</span> Alerts <span class="nav-count" id="sidebar-alert-count">0</span></a>
-      <div class="sidebar-bottom">
-        <div class="sidebar-divider"></div>
-        <div class="sidebar-label">MONITORING</div>
-        <div class="server-mini">
-          <span class="status-dot" id="sidebar-status-dot"></span>
-          <span class="server-mini-copy"><strong id="sidebar-hostname">Connecting...</strong><small>Local server</small></span>
-          <span class="menu-dots">···</span>
+<body class="bg-light-surface dark:bg-dark-surface text-light-on-surface dark:text-dark-on-surface font-body antialiased selection:bg-cyan-accent selection:text-dark-on-primary">
+  <div id="sidebar-backdrop" class="fixed inset-0 z-30 hidden bg-black/60 lg:hidden" aria-hidden="true"></div>
+  <div class="min-h-screen flex">
+    <aside id="app-sidebar" class="fixed inset-y-0 left-0 z-40 flex w-60 -translate-x-full flex-col justify-between border-r border-light-outline-variant bg-light-surface-container-lowest transition-transform lg:static lg:translate-x-0 dark:border-dark-outline-variant dark:bg-dark-surface-container-lowest">
+      <div class="flex flex-col gap-gutter-lg p-gutter-md">
+        <div class="flex items-center justify-between gap-gutter-sm px-gutter-sm py-gutter-xs">
+          <a href="#overview" class="flex min-w-0 items-center gap-gutter-sm no-underline">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded border border-cyan-accent/40 bg-dark-surface-container-high text-cyan-accent">
+              <span class="material-symbols-outlined" aria-hidden="true">orbit</span>
+            </span>
+            <span class="flex min-w-0 flex-col">
+              <strong class="font-headline text-title-lg tracking-tight text-light-on-surface dark:text-dark-on-surface">ORBIT</strong>
+              <small class="truncate font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Observe. Analyze. Control.</small>
+            </span>
+          </a>
+          <button id="close-sidebar-btn" type="button" aria-label="Close navigation" class="rounded p-gutter-xs text-light-on-surface-variant hover:bg-light-surface-container lg:hidden dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">close</span>
+          </button>
         </div>
-        <div class="sidebar-user">
-          <div class="avatar">SM</div>
-          <div><strong>System Monitor</strong><small>Administrator</small></div>
-          <span class="menu-dots">⌄</span>
+
+        <nav aria-label="Primary navigation" class="flex flex-col gap-gutter-xs">
+          <a href="#overview" aria-current="page" class="flex items-center gap-gutter-sm rounded border border-cyan-accent/30 bg-light-surface-container-high px-gutter-sm py-gutter-sm font-label text-label-lg text-cyan-accent dark:bg-dark-surface-container-high">
+            <span class="material-symbols-outlined" aria-hidden="true">dashboard</span><span>Overview</span>
+          </a>
+          <a href="#servers" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-gutter-sm font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">dns</span><span>Server details</span>
+          </a>
+          <a href="#performance" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-gutter-sm font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">monitoring</span><span>Performance</span>
+          </a>
+          <a href="#alerts" class="flex items-center justify-between rounded px-gutter-sm py-gutter-sm font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container">
+            <span class="flex items-center gap-gutter-sm"><span class="material-symbols-outlined" aria-hidden="true">warning</span><span>Alerts</span></span>
+            <span id="sidebar-alert-count" class="min-w-5 rounded-full bg-critical px-1.5 py-0.5 text-center font-mono text-mono-sm text-white">0</span>
+          </a>
+          <a href="#settings" class="flex items-center gap-gutter-sm rounded px-gutter-sm py-gutter-sm font-label text-label-lg text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">tune</span><span>Alert settings</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="border-t border-light-outline-variant p-gutter-md dark:border-dark-outline-variant">
+        <div class="mb-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+          <div class="flex items-center justify-between gap-gutter-xs">
+            <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Telemetry agent</span>
+            <span class="font-mono text-mono-sm text-success">psutil</span>
+          </div>
+          <span class="mt-1 block font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Flask · Gunicorn</span>
+        </div>
+        <div class="flex items-center gap-gutter-sm">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-accent/20 font-label text-label-sm font-semibold text-violet-accent">{{ session.get('admin', 'A')[0:1]|upper }}</span>
+          <span class="min-w-0 flex-1">
+            <strong class="block truncate font-label text-label-sm">{{ session.get('admin', 'Administrator') }}</strong>
+            <small class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Administrator</small>
+          </span>
+          <form action="{{ url_for('pages.logout') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit" aria-label="Sign out" title="Sign out" class="rounded p-gutter-xs text-light-on-surface-variant hover:bg-light-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container">
+              <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+            </button>
+          </form>
         </div>
       </div>
     </aside>
 
-    <main class="main-content" id="overview">
-      <header class="topbar">
-        <div class="breadcrumb">Monitoring <span>/</span> <strong>Overview</strong></div>
-        <div class="topbar-actions">
-          <span class="updated-label">Updated <span id="last-updated">--</span></span>
-          <button class="icon-button" id="pause-button" type="button" aria-label="Pause live updates" title="Pause live updates"><span id="pause-icon">Ⅱ</span></button>
-          <button class="button button-secondary" id="refresh-button" type="button"><span class="refresh-icon">↻</span> Refresh</button>
+    <div class="flex min-w-0 flex-1 flex-col">
+      <header class="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-gutter-sm border-b border-light-outline-variant bg-light-surface/90 px-gutter-md backdrop-blur dark:border-dark-outline-variant dark:bg-dark-surface/90 lg:px-gutter-lg">
+        <div class="flex min-w-0 items-center gap-gutter-sm">
+          <button id="open-sidebar-btn" type="button" aria-label="Open navigation" class="rounded border border-light-outline-variant bg-light-surface-container p-gutter-xs lg:hidden dark:border-dark-outline-variant dark:bg-dark-surface-container">
+            <span class="material-symbols-outlined" aria-hidden="true">menu</span>
+          </button>
+          <h1 class="truncate font-headline text-title-lg text-light-on-surface dark:text-dark-on-surface">Infrastructure Overview</h1>
+        </div>
+
+        <div class="flex min-w-0 flex-wrap items-center justify-end gap-gutter-xs sm:gap-gutter-sm">
+          <label for="server-selector" class="sr-only">Active server</label>
+          <select id="server-selector" aria-label="Active server" class="max-w-52 rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-sm py-1.5 font-mono text-mono-sm text-light-on-surface focus:border-cyan-accent focus:outline-none dark:border-dark-outline-variant dark:bg-dark-surface-container-low dark:text-dark-on-surface">
+            <option value="local">Loading servers…</option>
+          </select>
+          <span id="live-status-pill" data-status="healthy" class="orbit-status-pill hidden items-center gap-gutter-xs rounded-full border px-gutter-sm py-1 sm:flex">
+            <span id="live-dot-indicator" class="live-dot h-2 w-2 rounded-full bg-success" aria-hidden="true"></span>
+            <span id="live-status-text" class="font-mono text-mono-sm">CONNECTING</span>
+          </span>
+          <span id="last-updated" class="hidden font-mono text-mono-sm tabular-nums text-light-on-surface-variant dark:text-dark-on-surface-variant xl:inline">Updated —</span>
+          <button id="notifications-btn" type="button" aria-label="View active alerts" class="relative flex h-9 w-9 items-center justify-center rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant hover:bg-light-surface-container-high dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high">
+            <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+            <span id="notification-count" class="absolute -right-1 -top-1 hidden min-w-4 rounded-full bg-critical px-1 text-center font-mono text-mono-sm text-white">0</span>
+          </button>
+          <button id="theme-toggle" type="button" aria-label="Switch to light theme" title="Switch theme" class="flex h-9 w-9 items-center justify-center rounded border border-light-outline-variant bg-light-surface-container text-light-on-surface-variant hover:bg-light-surface-container-high dark:border-dark-outline-variant dark:bg-dark-surface-container dark:text-dark-on-surface-variant dark:hover:bg-dark-surface-container-high">
+            <span id="theme-icon" class="material-symbols-outlined" aria-hidden="true">light_mode</span>
+          </button>
         </div>
       </header>
 
-      <section class="page-heading">
-        <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span> LIVE INFRASTRUCTURE</div>
-          <h1>Server overview</h1>
-          <p class="page-subtitle">Real-time health and performance at a glance.</p>
-        </div>
-        <div class="connection-pill"><span class="status-dot" id="connection-dot"></span><span id="connection-status">Connecting</span></div>
-      </section>
-
-      <section class="metric-grid" aria-label="Current server metrics">
-        <article class="metric-card">
-          <div class="metric-card-top"><span class="metric-label">CPU USAGE</span><span class="metric-icon cpu-icon">⌁</span></div>
-          <div class="metric-value"><span id="cpu-value">--</span><small>%</small></div>
-          <div class="progress-track"><div class="progress-fill cpu-fill" id="cpu-progress"></div></div>
-          <div class="metric-foot"><span>Processor utilization</span><span id="cpu-state" class="metric-state">--</span></div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-card-top"><span class="metric-label">MEMORY USAGE</span><span class="metric-icon memory-icon">▤</span></div>
-          <div class="metric-value"><span id="memory-value">--</span><small>%</small></div>
-          <div class="progress-track"><div class="progress-fill memory-fill" id="memory-progress"></div></div>
-          <div class="metric-foot"><span id="memory-detail">-- / --</span><span id="memory-state" class="metric-state">--</span></div>
-        </article>
-        <article class="metric-card">
-          <div class="metric-card-top"><span class="metric-label">DISK USAGE</span><span class="metric-icon disk-icon">▰</span></div>
-          <div class="metric-value"><span id="disk-value">--</span><small>%</small></div>
-          <div class="progress-track"><div class="progress-fill disk-fill" id="disk-progress"></div></div>
-          <div class="metric-foot"><span id="disk-detail">-- free</span><span class="metric-state" id="disk-path">--</span></div>
-        </article>
-        <article class="metric-card network-card">
-          <div class="metric-card-top"><span class="metric-label">NETWORK I/O</span><span class="metric-icon network-icon">⇄</span></div>
-          <div class="network-speeds">
-            <div><span class="speed-label"><i class="legend-dot upload-dot"></i> UPLOAD</span><strong id="upload-speed">--</strong></div>
-            <div><span class="speed-label"><i class="legend-dot download-dot"></i> DOWNLOAD</span><strong id="download-speed">--</strong></div>
+      <main id="overview" class="mx-auto flex w-full max-w-7xl flex-1 flex-col gap-gutter-lg p-gutter-md pb-16 lg:p-gutter-lg">
+        <section aria-label="Infrastructure status and quick actions" class="flex flex-col gap-gutter-md">
+          <div class="flex flex-col justify-between gap-gutter-md xl:flex-row xl:items-center">
+            <div>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <h2 class="font-headline text-headline-lg text-light-on-surface dark:text-dark-on-surface">Command Center</h2>
+                <span id="infra-health-badge" data-status="healthy" role="status" class="orbit-status-pill inline-flex items-center gap-gutter-xs rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm">
+                  <span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>
+                  <span id="infra-health-text">Connecting</span>
+                </span>
+              </div>
+              <p class="mt-gutter-xs font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">Live CPU, memory, disk, network and host telemetry from the selected server.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <button id="toggle-monitoring-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-high px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-surface-container-highest dark:border-dark-outline-variant dark:bg-dark-surface-container-high dark:hover:bg-dark-surface-container-highest">
+                <span id="toggle-monitoring-icon" class="material-symbols-outlined text-warning" aria-hidden="true">pause_circle</span>
+                <span id="toggle-monitoring-label">Pause monitoring</span>
+              </button>
+              <button id="refresh-metrics-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-high px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-surface-container-highest dark:border-dark-outline-variant dark:bg-dark-surface-container-high dark:hover:bg-dark-surface-container-highest">
+                <span class="material-symbols-outlined text-cyan-accent" aria-hidden="true">refresh</span><span>Refresh metrics</span>
+              </button>
+              <a href="#servers" class="inline-flex items-center justify-center gap-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-high px-gutter-md py-gutter-sm font-label text-label-lg hover:bg-light-surface-container-highest dark:border-dark-outline-variant dark:bg-dark-surface-container-high dark:hover:bg-dark-surface-container-highest">
+                <span class="material-symbols-outlined text-electric-blue" aria-hidden="true">open_in_new</span><span>Server details</span>
+              </a>
+              <button id="export-report-btn" type="button" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-light-primary px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-primary hover:opacity-90 dark:bg-dark-primary dark:text-dark-on-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">download</span><span>Export CSV</span>
+              </button>
+            </div>
           </div>
-          <div class="network-totals"><span>↑ <b id="total-sent">--</b> sent</span><span>↓ <b id="total-received">--</b> received</span></div>
-        </article>
-      </section>
 
-      <section class="charts-grid" id="performance">
-        <article class="panel chart-panel">
-          <div class="panel-heading"><div><h2>Resource utilization</h2><p>CPU and memory over time</p></div><span class="live-tag"><i></i> LIVE</span></div>
-          <div class="chart-container"><canvas id="resource-chart" aria-label="CPU and memory usage over time"></canvas></div>
-          <div class="chart-legend"><span><i class="legend-dot cpu-dot"></i> CPU</span><span><i class="legend-dot memory-dot"></i> Memory</span><span class="chart-window">Last 2 minutes</span></div>
-        </article>
-        <article class="panel chart-panel network-chart-panel">
-          <div class="panel-heading"><div><h2>Network throughput</h2><p>Upload and download speed</p></div><span class="unit-label">BYTES / SEC</span></div>
-          <div class="chart-container"><canvas id="network-chart" aria-label="Network upload and download speed over time"></canvas></div>
-          <div class="chart-legend"><span><i class="legend-dot upload-dot"></i> Upload</span><span><i class="legend-dot download-dot"></i> Download</span><span class="chart-window">Live</span></div>
-        </article>
-      </section>
-
-      <section class="lower-grid">
-        <article class="panel alerts-panel" id="alerts">
-          <div class="panel-heading"><div><h2>Active alerts</h2><p>Thresholds: CPU <span id="cpu-threshold">80</span>% · RAM <span id="memory-threshold">85</span>% · Disk <span id="disk-threshold">90</span>%</p></div><span class="alert-counter" id="alert-count">0</span></div>
-          <div class="alerts-list" id="alerts-list"><div class="empty-state"><span class="check-mark">✓</span><span>All systems operating normally</span></div></div>
-        </article>
-        <article class="panel system-panel">
-          <div class="panel-heading"><div><h2>System information</h2><p>Host details and runtime</p></div><span class="system-icon">⌘</span></div>
-          <div class="system-details">
-            <div><span>Hostname</span><strong id="system-hostname">--</strong></div>
-            <div><span>Operating system</span><strong id="system-os">--</strong></div>
-            <div><span>Architecture</span><strong id="system-architecture">--</strong></div>
-            <div><span>Server uptime</span><strong id="system-uptime">--</strong></div>
+          <div class="grid grid-cols-2 gap-gutter-sm sm:grid-cols-3 xl:grid-cols-5">
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Target health</span>
+              <strong id="summary-health" data-status="healthy" class="orbit-health-value mt-1 block font-mono text-headline-md">—</strong>
+            </article>
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Configured targets</span>
+              <strong id="configured-target-count" class="mt-1 block font-mono text-headline-md">—</strong>
+            </article>
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Active alerts</span>
+              <strong id="active-alert-count" class="mt-1 block font-mono text-headline-md text-warning">0</strong>
+            </article>
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Server uptime</span>
+              <strong id="summary-uptime" class="mt-1 block font-mono text-title-lg">—</strong>
+            </article>
+            <article class="rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+              <span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Polling</span>
+              <strong id="monitoring-state-card" class="mt-1 block font-mono text-title-lg text-cyan-accent">Active · 2s</strong>
+            </article>
           </div>
-        </article>
-      </section>
-      <footer class="footer"><span><i class="status-dot" id="footer-status-dot"></i> Monitoring the machine running this backend</span><span>Auto-refreshes every 2 seconds</span></footer>
-    </main>
+        </section>
+
+        <section aria-label="Server health and information" class="grid grid-cols-1 items-stretch gap-gutter-md lg:grid-cols-12">
+          <article class="flex flex-col justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg lg:col-span-5 dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div>
+                <h3 class="font-title text-title-lg">Overall server health</h3>
+                <p id="health-server-name" class="font-mono text-mono-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">—</p>
+              </div>
+              <span id="health-state-badge" data-status="healthy" class="orbit-status-pill inline-flex items-center gap-gutter-xs rounded-full px-gutter-sm py-gutter-xs font-label text-label-sm">
+                <span id="health-state-label">Connecting</span>
+              </span>
+            </header>
+            <div class="flex flex-col items-center gap-gutter-md sm:flex-row">
+              <div class="relative flex h-32 w-32 shrink-0 items-center justify-center">
+                <svg class="h-full w-full -rotate-90" viewBox="0 0 120 120" aria-hidden="true">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="currentColor" stroke-width="8" class="text-light-surface-container-high dark:text-dark-surface-container-high"></circle>
+                  <circle id="health-ring-progress" cx="60" cy="60" r="50" fill="none" stroke="#10B981" stroke-width="8" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="0" class="health-ring-progress"></circle>
+                </svg>
+                <span id="health-ring-icon" class="material-symbols-outlined absolute text-4xl text-success" aria-hidden="true">check_circle</span>
+                <span class="sr-only" id="health-ring-description">Health status</span>
+              </div>
+              <div class="grid w-full flex-1 grid-cols-1 gap-gutter-sm">
+                <div>
+                  <div class="mb-1 flex items-center justify-between font-label text-label-sm"><span>CPU</span><span id="subhealth-cpu-val" class="font-mono">—</span></div>
+                  <div class="h-1.5 overflow-hidden rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div id="subhealth-cpu-bar" class="h-full rounded-full bg-cyan-accent" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center justify-between font-label text-label-sm"><span>Memory</span><span id="subhealth-mem-val" class="font-mono">—</span></div>
+                  <div class="h-1.5 overflow-hidden rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div id="subhealth-mem-bar" class="h-full rounded-full bg-violet-accent" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center justify-between font-label text-label-sm"><span>Disk</span><span id="subhealth-disk-val" class="font-mono">—</span></div>
+                  <div class="h-1.5 overflow-hidden rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div id="subhealth-disk-bar" class="h-full rounded-full bg-electric-blue" style="width:0%"></div></div>
+                </div>
+                <div>
+                  <div class="mb-1 flex items-center justify-between font-label text-label-sm"><span>API connection</span><span id="subhealth-api-val" class="font-mono">—</span></div>
+                  <div class="h-1.5 overflow-hidden rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div id="subhealth-api-bar" class="h-full rounded-full bg-success" style="width:0%"></div></div>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article id="servers" class="flex flex-col justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg lg:col-span-7 dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-center gap-gutter-sm border-b border-light-outline-variant pb-gutter-sm dark:border-dark-outline-variant">
+              <span class="material-symbols-outlined text-cyan-accent" aria-hidden="true">cloud_done</span>
+              <h3 class="font-title text-title-lg">Server information</h3>
+            </header>
+            <dl class="grid grid-cols-1 gap-x-gutter-lg gap-y-gutter-md sm:grid-cols-2">
+              <div><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Hostname</dt><dd id="info-hostname" class="mt-1 break-all font-mono text-mono-md">—</dd></div>
+              <div><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Operating system</dt><dd id="info-os" class="mt-1 font-body text-body-md">—</dd></div>
+              <div><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Architecture</dt><dd id="info-architecture" class="mt-1 font-mono text-mono-md">—</dd></div>
+              <div><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Processor</dt><dd id="info-processor" class="mt-1 font-body text-body-sm">—</dd></div>
+              <div><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Python version</dt><dd id="info-python" class="mt-1 font-mono text-mono-sm">—</dd></div>
+              <div><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Monitored disk</dt><dd id="info-disk" class="mt-1 break-all font-mono text-mono-sm">—</dd></div>
+              <div class="sm:col-span-2"><dt class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Boot time (UTC)</dt><dd id="info-boot" class="mt-1 font-mono text-mono-sm">—</dd></div>
+            </dl>
+          </article>
+        </section>
+
+        <section aria-label="Live resource monitoring" class="grid grid-cols-1 items-stretch gap-gutter-md md:grid-cols-2 xl:grid-cols-4">
+          <article class="flex flex-col justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">CPU monitoring</span><div class="mt-gutter-xs"><span id="cpu-pct" class="font-mono text-headline-lg text-cyan-accent">—</span></div></div>
+              <span class="material-symbols-outlined text-cyan-accent" aria-hidden="true">developer_board</span>
+            </header>
+            <div class="h-20"><canvas id="cpuMiniChart" aria-label="CPU utilization trend"></canvas></div>
+            <footer class="flex items-center justify-between border-t border-light-outline-variant pt-gutter-sm font-label text-label-sm dark:border-dark-outline-variant">
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Alert threshold</span><span id="cpu-threshold-display" class="font-mono">—</span>
+            </footer>
+          </article>
+
+          <article class="flex flex-col justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Memory monitoring</span><div class="mt-gutter-xs"><span id="mem-pct" class="font-mono text-headline-lg text-violet-accent">—</span></div></div>
+              <span class="material-symbols-outlined text-violet-accent" aria-hidden="true">memory</span>
+            </header>
+            <div class="rounded bg-light-surface-container px-gutter-sm py-gutter-xs dark:bg-dark-surface-container">
+              <span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Used / total</span><span id="mem-used-total" class="font-mono text-mono-md">—</span>
+            </div>
+            <div class="h-20"><canvas id="memMiniChart" aria-label="Memory utilization trend"></canvas></div>
+            <footer class="flex items-center justify-between border-t border-light-outline-variant pt-gutter-sm font-label text-label-sm dark:border-dark-outline-variant">
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Available</span><span id="mem-avail" class="font-mono">—</span>
+            </footer>
+          </article>
+
+          <article class="flex flex-col justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Disk monitoring</span><div class="mt-gutter-xs"><span id="disk-pct" class="font-mono text-headline-lg text-electric-blue">—</span></div></div>
+              <span class="material-symbols-outlined text-electric-blue" aria-hidden="true">hard_drive</span>
+            </header>
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="h-2.5 w-full overflow-hidden rounded-full bg-light-surface-container-high dark:bg-dark-surface-container-high"><div id="disk-bar" class="h-full rounded-full bg-electric-blue" style="width:0%"></div></div>
+              <div class="flex items-center justify-between gap-gutter-xs font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant"><span>Used / total</span><span id="disk-used-total" class="font-mono">—</span></div>
+            </div>
+            <div class="h-20"><canvas id="diskMiniChart" aria-label="Disk utilization trend since page load"></canvas></div>
+            <footer class="flex items-center justify-between border-t border-light-outline-variant pt-gutter-sm font-label text-label-sm dark:border-dark-outline-variant">
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Free</span><span id="disk-free" class="font-mono">—</span>
+            </footer>
+          </article>
+
+          <article class="flex flex-col justify-between gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-md dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-start justify-between gap-gutter-sm">
+              <div><span class="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Network monitoring</span><div class="mt-gutter-xs"><span id="net-down" class="font-mono text-headline-lg text-success">—</span></div></div>
+              <span class="material-symbols-outlined text-success" aria-hidden="true">lan</span>
+            </header>
+            <div class="grid grid-cols-2 gap-gutter-sm">
+              <div class="rounded bg-light-surface-container px-gutter-sm py-gutter-xs dark:bg-dark-surface-container"><span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Upload</span><span id="net-up" class="font-mono text-mono-sm text-cyan-accent">—</span></div>
+              <div class="rounded bg-light-surface-container px-gutter-sm py-gutter-xs dark:bg-dark-surface-container"><span class="block font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Total sent</span><span id="net-sent" class="font-mono text-mono-sm">—</span></div>
+            </div>
+            <div class="h-20"><canvas id="netMiniChart" aria-label="Network throughput trend"></canvas></div>
+            <footer class="flex items-center justify-between border-t border-light-outline-variant pt-gutter-sm font-label text-label-sm dark:border-dark-outline-variant">
+              <span class="text-light-on-surface-variant dark:text-dark-on-surface-variant">Total received</span><span id="net-received" class="font-mono">—</span>
+            </footer>
+          </article>
+        </section>
+
+        <section id="performance" aria-label="Live performance telemetry" class="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+          <header class="flex flex-col justify-between gap-gutter-md md:flex-row md:items-center">
+            <div><h3 class="font-title text-title-lg">Live performance telemetry</h3><p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">CPU, memory and disk utilization for the selected time window</p></div>
+            <div class="flex flex-wrap items-center gap-1 rounded border border-light-outline-variant bg-light-surface-container p-1 dark:border-dark-outline-variant dark:bg-dark-surface-container" role="tablist" aria-label="Chart time range">
+              <button type="button" data-range="60" role="tab" aria-selected="true" class="range-tab rounded-sm px-gutter-sm py-1 font-mono text-mono-sm">2m</button>
+              <button type="button" data-range="300" role="tab" aria-selected="false" class="range-tab rounded-sm px-gutter-sm py-1 font-mono text-mono-sm">10m</button>
+              <button type="button" data-range="1800" role="tab" aria-selected="false" class="range-tab rounded-sm px-gutter-sm py-1 font-mono text-mono-sm">1h</button>
+            </div>
+          </header>
+          <div class="h-64 w-full"><canvas id="mainPerformanceChart" aria-label="CPU, memory, and disk usage over time"></canvas></div>
+        </section>
+
+        <section id="alerts" aria-label="Active alerts and threshold settings" class="grid grid-cols-1 gap-gutter-md lg:grid-cols-2">
+          <article class="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header class="flex items-center justify-between gap-gutter-sm">
+              <div><h3 class="font-title text-title-lg">Active alerts</h3><p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Current threshold conditions for this server</p></div>
+              <span id="alerts-count-badge" class="rounded-full bg-light-surface-container-high px-gutter-sm py-1 font-mono text-mono-sm dark:bg-dark-surface-container-high">0</span>
+            </header>
+            <div id="alerts-list" class="flex flex-col gap-gutter-sm" aria-live="polite">
+              <p class="text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Waiting for metrics…</p>
+            </div>
+          </article>
+
+          <article id="settings" class="flex flex-col gap-gutter-md rounded-lg border border-light-outline-variant bg-light-surface-container-low p-gutter-lg dark:border-dark-outline-variant dark:bg-dark-surface-container-low">
+            <header><h3 class="font-title text-title-lg">Alert thresholds</h3><p class="font-body text-body-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">Usage percentages that mark the selected server as degraded</p></header>
+            <form id="threshold-form" class="grid grid-cols-1 gap-gutter-sm sm:grid-cols-3">
+              <label class="font-label text-label-sm">CPU %<input id="cpu-thresh" name="cpu" type="number" min="0" max="100" step="1" required class="mt-1 w-full rounded border border-light-outline-variant bg-light-surface-container px-gutter-sm py-2 font-mono text-mono-sm dark:border-dark-outline-variant dark:bg-dark-surface-container"></label>
+              <label class="font-label text-label-sm">Memory %<input id="memory-thresh" name="memory" type="number" min="0" max="100" step="1" required class="mt-1 w-full rounded border border-light-outline-variant bg-light-surface-container px-gutter-sm py-2 font-mono text-mono-sm dark:border-dark-outline-variant dark:bg-dark-surface-container"></label>
+              <label class="font-label text-label-sm">Disk %<input id="disk-thresh" name="disk" type="number" min="0" max="100" step="1" required class="mt-1 w-full rounded border border-light-outline-variant bg-light-surface-container px-gutter-sm py-2 font-mono text-mono-sm dark:border-dark-outline-variant dark:bg-dark-surface-container"></label>
+              <button id="save-thresholds-btn" type="submit" class="inline-flex items-center justify-center gap-gutter-xs rounded bg-light-primary px-gutter-md py-gutter-sm font-label text-label-lg text-light-on-primary hover:opacity-90 dark:bg-dark-primary dark:text-dark-on-primary sm:col-span-3 sm:justify-self-start">
+                <span class="material-symbols-outlined" aria-hidden="true">save</span><span>Save thresholds</span>
+              </button>
+              <span id="threshold-save-status" class="font-label text-label-sm text-success sm:col-span-3" role="status" aria-live="polite"></span>
+            </form>
+          </article>
+        </section>
+
+        <footer class="flex flex-wrap items-center justify-between gap-gutter-sm px-1 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          <span class="flex items-center gap-gutter-xs"><span id="footer-status-dot" class="h-2 w-2 rounded-full bg-light-outline-variant dark:bg-dark-outline-variant"></span>Monitoring the selected server with psutil</span>
+          <span>Auto-refreshes every 2 seconds</span>
+        </footer>
+      </main>
+    </div>
   </div>
-  <div class="toast" id="error-toast" role="status" aria-live="polite"></div>
+
+  <div id="orbit-toast" role="status" aria-live="polite" class="fixed bottom-6 right-6 z-50 hidden items-center gap-gutter-sm rounded-lg border border-cyan-accent/40 bg-dark-surface-container-high px-gutter-md py-gutter-sm text-dark-on-surface shadow-lg">
+    <span class="material-symbols-outlined text-cyan-accent" aria-hidden="true">info</span><span id="orbit-toast-msg" class="font-body text-body-sm"></span>
+  </div>
 </body>
 </html>
